@@ -1539,8 +1539,10 @@ footer {
 <!-- Toast notification -->
 <div class="toast" id="toast"></div>
 
-<!-- ElevenLabs Conversational AI SDK (pinned v0.0.4 — stable on mobile) -->
-<script src="https://unpkg.com/@11labs/client@0.0.4/dist/index.umd.js"></script>
+<!-- ─── ElevenLabs Conversational AI SDK loader ───
+     The @elevenlabs/client package is ESM-only (no UMD build).
+     We load it via esm.sh as a dynamic import inside startSession()
+     so the rest of the page JS runs as normal classic script. -->
 
 <!-- ─── JAVASCRIPT ─── -->
 <script>
@@ -1587,7 +1589,8 @@ function showToast(msg, duration = 3500) {
 /* ══════════════════════════════════════════
    VOICE AGENT — ElevenLabs Conversational AI
    Agent ID: agent_7101kpbs6qkae7jbx1mpsnkf9gpk
-   SDK: @11labs/client v0.0.4 (UMD build)
+   SDK: @elevenlabs/client v1.2.1 (ESM via esm.sh / jsdelivr fallback)
+   Loaded lazily on first mic tap to avoid blocking page load.
    ══════════════════════════════════════════ */
 
 const AGENT_ID = 'agent_7101kpbs6qkae7jbx1mpsnkf9gpk';
@@ -1673,14 +1676,45 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+/* ── Lazy-load the ElevenLabs SDK (ESM only, loaded on first use) ── */
+// Cached so we only import once per page load.
+// Tries multiple CDNs in order — esm.sh is primary, jsdelivr is fallback
+// in case esm.sh is blocked by an adblocker or corporate firewall.
+let _ConversationPromise = null;
+const SDK_CDNS = [
+  'https://esm.sh/@elevenlabs/client@1.2.1',
+  'https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.2.1/+esm',
+];
+
+async function loadConversationSDK() {
+  if (_ConversationPromise) return _ConversationPromise;
+
+  _ConversationPromise = (async () => {
+    let lastError;
+    for (const url of SDK_CDNS) {
+      try {
+        const mod = await import(/* webpackIgnore: true */ url);
+        if (!mod.Conversation) {
+          throw new Error(`Conversation export not found in module from ${url}`);
+        }
+        console.log('[PadelRef] SDK loaded from', url);
+        return mod.Conversation;
+      } catch (err) {
+        console.warn('[PadelRef] Failed to load SDK from', url, err);
+        lastError = err;
+      }
+    }
+    throw lastError ?? new Error('All SDK CDNs failed');
+  })();
+
+  // If it fails, clear cache so the user can retry on next tap
+  _ConversationPromise.catch(() => { _ConversationPromise = null; });
+
+  return _ConversationPromise;
+}
+
 /* ── Start a real ElevenLabs session ── */
 async function startSession() {
-  // Guard: SDK must be loaded
-  if (!window.ElevenLabsClient && !window.ElevenLabs) {
-    showToast('⚠️ Voice SDK not loaded — check your connection');
-    return;
-  }
-
   setMicState('connecting');
   transcriptBox.innerHTML = '<span class="placeholder">Connecting to PadelRef…</span>';
   turnCount = 0;
@@ -1692,12 +1726,12 @@ async function startSession() {
     // and socket negotiation happen simultaneously
     await navigator.mediaDevices.getUserMedia({ audio: true });
 
-    // ElevenLabs UMD exposes either ElevenLabsClient or ElevenLabs
-    const Client = window.ElevenLabsClient ?? window.ElevenLabs;
-    const ConversationClass = Client.Conversation ?? Client;
+    // Lazy-load the SDK the first time the user taps the mic
+    const Conversation = await loadConversationSDK();
 
-    convRef.current = await ConversationClass.startSession({
+    convRef.current = await Conversation.startSession({
       agentId: AGENT_ID,
+      connectionType: 'webrtc',  // 'webrtc' (default) or 'websocket'
 
       onConnect: () => {
         setMicState('listening');
@@ -1751,9 +1785,13 @@ async function startSession() {
     } else if (err.name === 'NotFoundError') {
       setMicState('idle');
       showToast('🎙️ No microphone found on this device');
+    } else if (err.message && /import|module|fetch|network/i.test(err.message)) {
+      setMicState('error');
+      showToast('⚠️ Could not load voice SDK — check your internet and try again');
+      setTimeout(() => setMicState('idle'), 3000);
     } else {
       setMicState('error');
-      showToast('⚠️ Could not connect — check your internet and try again');
+      showToast('⚠️ Could not connect — is the agent published?');
       setTimeout(() => setMicState('idle'), 3000);
     }
   }
