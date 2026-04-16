@@ -529,6 +529,16 @@ nav.scrolled {
   box-shadow: 0 0 40px rgba(163, 230, 53, 0.4);
 }
 
+.mic-btn.connecting {
+  background: var(--gray);
+  animation: mic-speaking 1s infinite alternate;
+  cursor: wait;
+}
+
+.mic-btn.error {
+  background: #b45309;
+}
+
 .mic-btn.listening {
   background: var(--red);
   animation: mic-pulse 1.2s infinite;
@@ -1529,6 +1539,9 @@ footer {
 <!-- Toast notification -->
 <div class="toast" id="toast"></div>
 
+<!-- ElevenLabs Conversational AI SDK (pinned v0.0.4 — stable on mobile) -->
+<script src="https://unpkg.com/@11labs/client@0.0.4/dist/index.umd.js"></script>
+
 <!-- ─── JAVASCRIPT ─── -->
 <script>
 /* ─── NAV SCROLL ─── */
@@ -1564,124 +1577,233 @@ const featureObserver = new IntersectionObserver((entries) => {
 featureEls.forEach(el => featureObserver.observe(el));
 
 /* ─── TOAST ─── */
-function showToast(msg, duration = 3000) {
+function showToast(msg, duration = 3500) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
   setTimeout(() => t.classList.remove('show'), duration);
 }
 
-/* ─── VOICE AGENT SIMULATION ─── */
-// Replace the simulate functions below with your actual ElevenLabs integration:
-// import { useConversation } from '@elevenlabs/react';
-// Agent ID: agent_3301knbf4nmce19tztrdb5x42t7b
+/* ══════════════════════════════════════════
+   VOICE AGENT — ElevenLabs Conversational AI
+   Agent ID: agent_7101kpbs6qkae7jbx1mpsnkf9gpk
+   SDK: @11labs/client v0.0.4 (UMD build)
+   ══════════════════════════════════════════ */
 
-const micBtn = document.getElementById('micBtn');
-const micStatus = document.getElementById('micStatus');
+const AGENT_ID = 'agent_7101kpbs6qkae7jbx1mpsnkf9gpk';
+
+const micBtn       = document.getElementById('micBtn');
+const micStatus    = document.getElementById('micStatus');
 const transcriptBox = document.getElementById('transcriptBox');
-const soundWave = document.getElementById('soundWave');
+const soundWave    = document.getElementById('soundWave');
 
-let sessionActive = false;
-let typingTimer = null;
+// Conversation instance ref — mirrors state in closure via ref pattern
+// to avoid stale-closure bugs on mobile (same pattern used in MathVoice)
+const convRef = { current: null };
 
-const RULES_QA = {
-  "can i serve underarm":
-    "Yes — under FIP rules, the serve must be hit below waist height, which naturally means underarm or sidearm. Overarm serves are not permitted in padel.",
-  "ball hits the post":
-    "If the ball hits the net post and lands in the correct service box, the point is replayed as a let. During open play, the post is considered part of the net structure — if it deflects into the opponent's court, the ball remains in play.",
-  "exit through the gate":
-    "Yes — a player may exit the court through the back or side gates to play a ball that has left the enclosure. This is completely legal. However, the ball must have exited through an opening, not over or through the fencing.",
-  "golden point rules":
-    "Golden point — also called sudden death — is played when the score reaches deuce. The receiving pair chooses which side the server plays the golden point to. One point decides the game. This is used in most professional and club formats to speed up play.",
-  "default": "That's a great question. Based on the official FIP padel rules, I want to make sure I give you an accurate answer. Could you rephrase or be more specific about the situation? For example — serving, ball in play, or scoring?"
-};
+// Track whether we've nudged the user about the lead form
+let turnCount = 0;
+let leadNudgeSent = false;
 
-function getRulesAnswer(question) {
-  const q = question.toLowerCase();
-  for (const [key, answer] of Object.entries(RULES_QA)) {
-    if (key !== 'default' && q.includes(key.split(' ').slice(0, 3).join(' '))) {
-      return answer;
-    }
-  }
-  return RULES_QA.default;
-}
-
-function typeText(el, text, speed = 28) {
-  el.innerHTML = '';
-  clearTimeout(typingTimer);
-  let i = 0;
-  function tick() {
-    if (i < text.length) {
-      el.textContent += text[i++];
-      typingTimer = setTimeout(tick, speed);
-    }
-  }
-  tick();
-}
-
+/* ── UI state machine ── */
 function setMicState(state) {
+  // state: 'idle' | 'connecting' | 'listening' | 'speaking' | 'error'
   micBtn.className = 'mic-btn' + (state !== 'idle' ? ' ' + state : '');
-  soundWave.className = 'sound-wave' + (state === 'speaking' || state === 'listening' ? ' active' : '');
+
+  const waveActive = state === 'listening' || state === 'speaking';
+  soundWave.className = 'sound-wave' + (waveActive ? ' active' : '');
   micStatus.className = 'mic-status' + (state !== 'idle' ? ' active' : '');
 
-  const labels = { idle: 'Tap to ask a rule', listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking…' };
-  micStatus.textContent = labels[state] || 'Tap to ask a rule';
+  const labels = {
+    idle:       'Tap to ask a rule',
+    connecting: 'Connecting…',
+    listening:  'Listening — speak now',
+    speaking:   'PadelRef is speaking…',
+    error:      'Connection failed — tap to retry',
+  };
+  micStatus.textContent = labels[state] ?? 'Tap to ask a rule';
+
+  // Update mic button emoji/icon to give clear affordance
+  const icons = { idle: '🎙️', connecting: '⏳', listening: '🔴', speaking: '🔊', error: '⚠️' };
+  micBtn.textContent = icons[state] ?? '🎙️';
+
+  // Update aria-label for accessibility
+  micBtn.setAttribute('aria-label',
+    convRef.current ? 'End voice session' : 'Start voice session'
+  );
 }
 
-function simulateSession(question) {
-  sessionActive = true;
-  transcriptBox.innerHTML = `<strong style="color:var(--lime)">You:</strong> ${question}`;
-  setMicState('thinking');
+/* ── Append a line to the transcript ── */
+function appendTranscript(role, text) {
+  // Clear placeholder on first real message
+  const placeholder = transcriptBox.querySelector('.placeholder');
+  if (placeholder) placeholder.remove();
 
-  setTimeout(() => {
-    const answer = getRulesAnswer(question);
-    setMicState('speaking');
-    const responseEl = document.createElement('div');
-    responseEl.style.marginTop = '12px';
-    responseEl.innerHTML = `<strong style="color:var(--off-white)">PadelRef:</strong> `;
-    transcriptBox.appendChild(responseEl);
-    typeText(responseEl, `PadelRef: ${answer}`, 22);
+  const line = document.createElement('div');
+  line.style.cssText = 'margin-bottom:10px; line-height:1.5; font-size:14px;';
 
-    const totalTime = answer.length * 22 + 800;
-    setTimeout(() => {
-      setMicState('idle');
-      sessionActive = false;
-    }, totalTime);
-  }, 1400);
+  const isAgent = role === 'agent';
+  line.innerHTML = `<strong style="color:${isAgent ? 'var(--off-white)' : 'var(--lime)'}">${isAgent ? 'PadelRef' : 'You'}:</strong> ${escapeHtml(text)}`;
+
+  transcriptBox.appendChild(line);
+  transcriptBox.scrollTop = transcriptBox.scrollHeight;
+
+  // Lead form nudge after 3 agent turns
+  if (isAgent) {
+    turnCount++;
+    if (turnCount >= 3 && !leadNudgeSent) {
+      leadNudgeSent = true;
+      setTimeout(() => {
+        const nudge = document.createElement('div');
+        nudge.style.cssText = 'margin-top:14px; padding:10px 14px; background:rgba(163,230,53,0.08); border:1px solid rgba(163,230,53,0.25); border-radius:6px; font-size:13px; color:var(--lime);';
+        nudge.innerHTML = '💡 <strong>Enjoying PadelRef?</strong> <a href="#get-access" style="color:var(--lime); text-decoration:underline;" onclick="endSession()">Grab the free rules guide ↓</a>';
+        transcriptBox.appendChild(nudge);
+        transcriptBox.scrollTop = transcriptBox.scrollHeight;
+      }, 1200);
+    }
+  }
 }
 
-micBtn.addEventListener('click', () => {
-  if (sessionActive) return;
+/* ── Simple HTML escape to prevent XSS in transcript ── */
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
-  if (!navigator.mediaDevices) {
-    // No mic API — use demo mode
-    simulateSession("Can I serve underarm in padel?");
+/* ── Start a real ElevenLabs session ── */
+async function startSession() {
+  // Guard: SDK must be loaded
+  if (!window.ElevenLabsClient && !window.ElevenLabs) {
+    showToast('⚠️ Voice SDK not loaded — check your connection');
     return;
   }
 
-  navigator.mediaDevices.getUserMedia({ audio: true })
-    .then(stream => {
-      stream.getTracks().forEach(t => t.stop()); // release immediately
-      setMicState('listening');
-      transcriptBox.innerHTML = '<span class="placeholder">Listening… speak your question now</span>';
+  setMicState('connecting');
+  transcriptBox.innerHTML = '<span class="placeholder">Connecting to PadelRef…</span>';
+  turnCount = 0;
+  leadNudgeSent = false;
 
-      // Demo: after 3s simulate a question (replace with real ElevenLabs SDK call)
-      setTimeout(() => {
-        simulateSession("Can I serve underarm in padel?");
-      }, 3000);
-    })
-    .catch(() => {
-      showToast('🎙️ Mic access needed — using demo mode');
-      simulateSession("Can I serve underarm in padel?");
+  try {
+    // Request mic permission explicitly before opening WebSocket
+    // This prevents a race condition on iOS Safari where permission
+    // and socket negotiation happen simultaneously
+    await navigator.mediaDevices.getUserMedia({ audio: true });
+
+    // ElevenLabs UMD exposes either ElevenLabsClient or ElevenLabs
+    const Client = window.ElevenLabsClient ?? window.ElevenLabs;
+    const ConversationClass = Client.Conversation ?? Client;
+
+    convRef.current = await ConversationClass.startSession({
+      agentId: AGENT_ID,
+
+      onConnect: () => {
+        setMicState('listening');
+        transcriptBox.innerHTML = '<span class="placeholder" style="color:var(--gray); font-style:italic;">Connected ✓ — ask your padel rule question…</span>';
+      },
+
+      onDisconnect: () => {
+        convRef.current = null;
+        setMicState('idle');
+        // Don't clear transcript — leave the conversation visible
+        if (!transcriptBox.querySelector('div')) {
+          transcriptBox.innerHTML = '<span class="placeholder">Session ended. Tap the mic to start again.</span>';
+        }
+      },
+
+      onError: (error) => {
+        console.error('[PadelRef] ElevenLabs error:', error);
+        convRef.current = null;
+        setMicState('error');
+        showToast('⚠️ Connection issue — tap the mic to retry');
+        // Reset to idle after 3s so user can tap again
+        setTimeout(() => setMicState('idle'), 3000);
+      },
+
+      onModeChange: ({ mode }) => {
+        // mode is 'listening' | 'speaking'
+        if (convRef.current) {
+          setMicState(mode === 'speaking' ? 'speaking' : 'listening');
+        }
+      },
+
+      onMessage: (message) => {
+        // message.type: 'agent_response' | 'user_transcript' | 'interruption' | 'internal_tentative_agent_response'
+        if (message.type === 'agent_response' && message.message) {
+          appendTranscript('agent', message.message);
+        }
+        if (message.type === 'user_transcript' && message.message) {
+          appendTranscript('user', message.message);
+        }
+        // Ignore tentative/internal messages — they're partial and noisy
+      },
     });
+
+  } catch (err) {
+    convRef.current = null;
+    console.error('[PadelRef] Session start failed:', err);
+
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      setMicState('idle');
+      showToast('🎙️ Microphone access denied — please allow mic in your browser settings');
+    } else if (err.name === 'NotFoundError') {
+      setMicState('idle');
+      showToast('🎙️ No microphone found on this device');
+    } else {
+      setMicState('error');
+      showToast('⚠️ Could not connect — check your internet and try again');
+      setTimeout(() => setMicState('idle'), 3000);
+    }
+  }
+}
+
+/* ── End the current session ── */
+async function endSession() {
+  if (!convRef.current) return;
+  try {
+    await convRef.current.endSession();
+  } catch (e) {
+    // endSession can throw if already closed — safe to ignore
+    console.warn('[PadelRef] endSession warning:', e);
+  }
+  convRef.current = null;
+  setMicState('idle');
+}
+
+/* ── Mic button — toggle start/end ── */
+micBtn.addEventListener('click', async () => {
+  if (convRef.current) {
+    await endSession();
+  } else {
+    // Check if mediaDevices is available at all (HTTP vs HTTPS)
+    if (!navigator.mediaDevices?.getUserMedia) {
+      showToast('⚠️ Voice requires HTTPS — open the site over https://');
+      return;
+    }
+    await startSession();
+  }
 });
 
+/* ── Suggested prompt chips ── */
+// Chips scroll to the widget and start a session so the user
+// is already connected when they speak their question
 function simulatePrompt(el) {
-  if (sessionActive) return;
-  const question = el.textContent;
-  simulateSession(question);
   document.getElementById('ask-a-rule').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  if (convRef.current) return; // already connected
+
+  // Small delay to let scroll finish before triggering mic
+  setTimeout(() => startSession(), 600);
 }
+
+/* ── Clean up on page unload (prevents ghost connections) ── */
+window.addEventListener('beforeunload', () => {
+  if (convRef.current) {
+    convRef.current.endSession().catch(() => {});
+  }
+});
 
 /* ─── QUIZ GAME ─── */
 const QUESTIONS = [
