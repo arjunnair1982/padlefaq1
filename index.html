@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PadelRef — Instant Padel Rules Answers</title>
+<meta name="description" content="Ask any padel rule and get an instant voice answer. Built for players, coaches and clubs.">
+<meta property="og:title" content="PadelRef — Know the Rules. Win the Point.">
+<meta property="og:description" content="Your AI-powered padel rules referee. Ask anything, get instant answers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ─── RESET & BASE ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --green-deep:   #0a1f12;
+  --green-court:  #0f2d1a;
+  --green-mid:    #1a5c30;
+  --green-bright: #22c55e;
+  --lime:         #a3e635;
+  --lime-dim:     #7fb82a;
+  --white:        #f0f7f2;
+  --off-white:    #d1e8d9;
+  --gray:         #7a9e87;
+  --red:          #ef4444;
+  --gold:         #fbbf24;
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-body:    'Barlow', sans-serif;
+  --radius:       6px;
+  --radius-lg:    12px;
+  --transition:   0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--green-deep);
+  color: var(--white);
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ─── COURT LINE BACKGROUND ─── */
+.court-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.court-bg svg {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0.04;
+  width: 140%;
+  max-width: 1400px;
+}
+
+/* ─── NAV ─── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 16px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background var(--transition), backdrop-filter var(--transition);
+}
+
+nav.scrolled {
+  background: rgba(10, 31, 18, 0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(163, 230, 53, 0.1);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.nav-logo-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--lime);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.nav-logo-text {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--white);
+  letter-spacing: 0.5px;
+}
+
+.nav-logo-text span { color: var(--lime); }
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  list-style: none;
+}
+
+.nav-links a {
+  color: var(--off-white);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  transition: color var(--transition);
+}
+
+.nav-links a:hover { color: var(--lime); }
+
+.nav-cta {
+  background: var(--lime);
+  color: var(--green-deep) !important;
+  padding: 8px 20px;
+  border-radius: var(--radius);
+  font-weight: 700 !important;
+}
+
+.nav-cta:hover { background: #b5f03f !important; color: var(--green-deep) !important; }
+
+/* ─── HERO ─── */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 120px 40px 80px;
+  text-align: center;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.hero-glow {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(163, 230, 53, 0.1);
+  border: 1px solid rgba(163, 230, 53, 0.3);
+  color: var(--lime);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 6px 16px;
+  border-radius: 40px;
+  margin-bottom: 28px;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.2s forwards;
+}
+
+.hero-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(72px, 12vw, 140px);
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.35s forwards;
+}
+
+.hero h1 .line-accent { color: var(--lime); display: block; }
+
+.hero-sub {
+  font-size: clamp(16px, 2.5vw, 22px);
+  color: var(--gray);
+  font-weight: 400;
+  max-width: 540px;
+  margin: 24px auto 44px;
+  line-height: 1.6;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.5s forwards;
+}
+
+.hero-ctas {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 60px;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.65s forwards;
+}
+
+.btn-primary {
+  background: var(--lime);
+  color: var(--green-deep);
+  border: none;
+  padding: 16px 36px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.15);
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+}
+
+.btn-primary:hover::before { transform: translateX(0); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(163, 230, 53, 0.35); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--off-white);
+  border: 1px solid rgba(240, 247, 242, 0.25);
+  padding: 16px 36px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  border-radius: var(--radius);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: all var(--transition);
+}
+
+.btn-secondary:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+  background: rgba(163, 230, 53, 0.05);
+}
+
+.hero-stats {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.8s forwards;
+}
+
+.stat {
+  text-align: center;
+}
+
+.stat-num {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--lime);
+  line-height: 1;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--gray);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+}
+
+.hero-scroll-hint {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  animation: fadeIn 1s 1.2s forwards;
+}
+
+.scroll-line {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, var(--lime), transparent);
+  animation: scroll-line 2s infinite;
+}
+
+@keyframes scroll-line {
+  0% { transform: scaleY(0); transform-origin: top; }
+  50% { transform: scaleY(1); transform-origin: top; }
+  50.1% { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+/* ─── SECTION COMMON ─── */
+.section {
+  position: relative;
+  z-index: 1;
+  padding: 100px 40px;
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 6vw, 72px);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: -0.5px;
+  margin-bottom: 24px;
+}
+
+.section-desc {
+  font-size: 17px;
+  color: var(--gray);
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+/* ─── DIVIDER ─── */
+.section-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(163,230,53,0.2), transparent);
+  margin: 0 40px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── HOW IT WORKS ─── */
+.how-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: 64px;
+  background: rgba(163, 230, 53, 0.08);
+  border: 1px solid rgba(163, 230, 53, 0.12);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.how-step {
+  background: var(--green-deep);
+  padding: 48px 36px;
+  position: relative;
+  transition: background var(--transition);
+}
+
+.how-step:hover { background: rgba(163, 230, 53, 0.04); }
+
+.how-step + .how-step {
+  border-left: 1px solid rgba(163, 230, 53, 0.1);
+}
+
+.step-num {
+  font-family: var(--font-display);
+  font-size: 80px;
+  font-weight: 900;
+  color: rgba(163, 230, 53, 0.08);
+  line-height: 1;
+  position: absolute;
+  top: 20px;
+  right: 24px;
+}
+
+.step-icon {
+  font-size: 36px;
+  margin-bottom: 20px;
+  display: block;
+}
+
+.step-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  letter-spacing: 0.5px;
+}
+
+.step-desc {
+  font-size: 15px;
+  color: var(--gray);
+  line-height: 1.6;
+}
+
+/* ─── VOICE AGENT ─── */
+.voice-section {
+  background: linear-gradient(180deg, transparent 0%, rgba(34, 197, 94, 0.03) 50%, transparent 100%);
+}
+
+.voice-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+  margin-top: 64px;
+}
+
+.voice-widget {
+  background: var(--green-court);
+  border: 1px solid rgba(163, 230, 53, 0.15);
+  border-radius: 20px;
+  padding: 48px 40px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.voice-widget::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(163, 230, 53, 0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.mic-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 28px;
+}
+
+.mic-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(163, 230, 53, 0.3);
+  animation: ring-expand 2.5s infinite;
+}
+
+.mic-ring:nth-child(1) { width: 100%; height: 100%; animation-delay: 0s; }
+.mic-ring:nth-child(2) { width: 130%; height: 130%; animation-delay: 0.5s; }
+.mic-ring:nth-child(3) { width: 165%; height: 165%; animation-delay: 1s; }
+
+@keyframes ring-expand {
+  0%   { opacity: 0.5; transform: scale(0.85); }
+  100% { opacity: 0; transform: scale(1.1); }
+}
+
+.mic-btn {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: none;
+  cursor: pointer;
+  font-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.5);
+}
+
+.mic-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 40px rgba(163, 230, 53, 0.4);
+}
+
+.mic-btn.listening {
+  background: var(--red);
+  animation: mic-pulse 1.2s infinite;
+}
+
+.mic-btn.speaking {
+  background: var(--green-bright);
+  animation: mic-speaking 0.6s infinite alternate;
+}
+
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+  50% { box-shadow: 0 0 0 16px rgba(239, 68, 68, 0); }
+}
+
+@keyframes mic-speaking {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.06); }
+}
+
+.mic-status {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--gray);
+  margin-bottom: 24px;
+  min-height: 20px;
+  transition: color var(--transition);
+}
+
+.mic-status.active { color: var(--lime); }
+
+.transcript-box {
+  background: rgba(0,0,0,0.3);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  min-height: 80px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--off-white);
+  line-height: 1.6;
+  border: 1px solid rgba(255,255,255,0.05);
+  margin-bottom: 24px;
+  transition: all var(--transition);
+}
+
+.transcript-box .placeholder {
+  color: var(--gray);
+  font-style: italic;
+}
+
+.suggested-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.prompt-chip {
+  background: rgba(163, 230, 53, 0.08);
+  border: 1px solid rgba(163, 230, 53, 0.2);
+  color: var(--lime);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 14px;
+  border-radius: 40px;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.prompt-chip:hover {
+  background: rgba(163, 230, 53, 0.15);
+  border-color: var(--lime);
+}
+
+/* Sound wave bars */
+.sound-wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  justify-content: center;
+  height: 24px;
+  margin: 8px 0;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.sound-wave.active { opacity: 1; }
+
+.wave-bar {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--lime);
+  animation: wave-anim 0.8s ease-in-out infinite;
+}
+
+.wave-bar:nth-child(1) { height: 8px; animation-delay: 0s; }
+.wave-bar:nth-child(2) { height: 16px; animation-delay: 0.1s; }
+.wave-bar:nth-child(3) { height: 24px; animation-delay: 0.2s; }
+.wave-bar:nth-child(4) { height: 16px; animation-delay: 0.3s; }
+.wave-bar:nth-child(5) { height: 8px; animation-delay: 0.4s; }
+
+@keyframes wave-anim {
+  0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+/* Voice info side */
+.voice-info {}
+
+.voice-features {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.voice-feature {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: all 0.5s ease;
+}
+
+.voice-feature.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.feature-icon-box {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: rgba(163, 230, 53, 0.1);
+  border: 1px solid rgba(163, 230, 53, 0.2);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.feature-text h4 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.feature-text p {
+  font-size: 14px;
+  color: var(--gray);
+  line-height: 1.5;
+}
+
+/* ─── QUIZ SECTION ─── */
+.quiz-section {
+  text-align: center;
+}
+
+.quiz-wrapper {
+  max-width: 680px;
+  margin: 64px auto 0;
+}
+
+.quiz-card {
+  background: var(--green-court);
+  border: 1px solid rgba(163, 230, 53, 0.15);
+  border-radius: 20px;
+  padding: 48px;
+  position: relative;
+  overflow: hidden;
+}
+
+.quiz-progress-bar {
+  width: 100%;
+  height: 3px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 2px;
+  margin-bottom: 36px;
+  overflow: hidden;
+}
+
+.quiz-progress-fill {
+  height: 100%;
+  background: var(--lime);
+  border-radius: 2px;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.quiz-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.quiz-q-num {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gray);
+}
+
+.quiz-score-badge {
+  background: rgba(163, 230, 53, 0.1);
+  border: 1px solid rgba(163, 230, 53, 0.3);
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 4px 14px;
+  border-radius: 40px;
+}
+
+.quiz-question {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 32px;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.quiz-option {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--off-white);
+  padding: 16px 24px;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--lime);
+  background: rgba(163, 230, 53, 0.06);
+  color: var(--white);
+}
+
+.quiz-option:disabled { cursor: default; }
+
+.quiz-option.correct {
+  border-color: var(--green-bright);
+  background: rgba(34, 197, 94, 0.12);
+  color: var(--white);
+}
+
+.quiz-option.wrong {
+  border-color: var(--red);
+  background: rgba(239, 68, 68, 0.1);
+  color: #fca5a5;
+}
+
+.option-letter {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: background var(--transition);
+}
+
+.quiz-option.correct .option-letter { background: var(--green-bright); color: var(--green-deep); }
+.quiz-option.wrong .option-letter { background: var(--red); color: white; }
+
+.quiz-feedback {
+  font-size: 14px;
+  color: var(--gray);
+  line-height: 1.5;
+  min-height: 40px;
+  padding: 12px 16px;
+  background: rgba(0,0,0,0.2);
+  border-radius: var(--radius);
+  text-align: left;
+  display: none;
+  border-left: 3px solid var(--lime);
+}
+
+.quiz-feedback.show { display: block; }
+
+.quiz-next-btn {
+  margin-top: 20px;
+  background: var(--lime);
+  color: var(--green-deep);
+  border: none;
+  padding: 14px 32px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: none;
+  width: 100%;
+  transition: all var(--transition);
+}
+
+.quiz-next-btn:hover { background: #b5f03f; transform: translateY(-1px); }
+.quiz-next-btn.show { display: block; }
+
+/* Quiz result */
+.quiz-result {
+  display: none;
+}
+
+.quiz-result.show {
+  display: block;
+  animation: fadeUp 0.5s forwards;
+}
+
+.result-score-ring {
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 24px;
+  position: relative;
+}
+
+.result-score-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-bg {
+  fill: none;
+  stroke: rgba(255,255,255,0.08);
+  stroke-width: 8;
+}
+
+.ring-fill {
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 339.29;
+  stroke-dashoffset: 339.29;
+  transition: stroke-dashoffset 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.result-score-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.result-score-num {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 900;
+  color: var(--lime);
+  line-height: 1;
+}
+
+.result-score-total {
+  font-size: 13px;
+  color: var(--gray);
+}
+
+.result-title {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 900;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.result-subtitle {
+  color: var(--gray);
+  font-size: 15px;
+  margin-bottom: 28px;
+}
+
+.result-badge {
+  display: inline-block;
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 8px 20px;
+  border-radius: 40px;
+  margin-bottom: 28px;
+}
+
+.result-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn-share {
+  background: #25D366;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all var(--transition);
+}
+
+.btn-share:hover { opacity: 0.88; transform: translateY(-1px); }
+
+.btn-retry {
+  background: transparent;
+  color: var(--lime);
+  border: 1px solid rgba(163, 230, 53, 0.4);
+  padding: 12px 24px;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn-retry:hover { background: rgba(163, 230, 53, 0.08); border-color: var(--lime); }
+
+/* ─── LEAD CAPTURE ─── */
+.lead-section {
+  text-align: center;
+}
+
+.lead-card {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.08) 0%, rgba(163, 230, 53, 0.05) 100%);
+  border: 1px solid rgba(163, 230, 53, 0.2);
+  border-radius: 24px;
+  padding: 72px 60px;
+  max-width: 700px;
+  margin: 64px auto 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.lead-card::before {
+  content: '🎾';
+  position: absolute;
+  font-size: 160px;
+  right: -20px;
+  top: 50%;
+  transform: translateY(-50%) rotate(20deg);
+  opacity: 0.04;
+  pointer-events: none;
+  line-height: 1;
+}
+
+.lead-card .section-title {
+  font-size: clamp(36px, 5vw, 56px);
+}
+
+.lead-card .section-desc {
+  max-width: 100%;
+  margin: 0 auto 36px;
+}
+
+.lead-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.form-input {
+  background: rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: var(--white);
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: 15px;
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  width: 100%;
+}
+
+.form-input::placeholder { color: var(--gray); }
+
+.form-input:focus {
+  border-color: rgba(163, 230, 53, 0.5);
+  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.1);
+}
+
+.form-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+}
+
+.form-consent input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  accent-color: var(--lime);
+  cursor: pointer;
+}
+
+.form-consent label {
+  font-size: 12px;
+  color: var(--gray);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.form-consent label a {
+  color: var(--lime);
+  text-decoration: underline;
+}
+
+.form-submit {
+  width: 100%;
+  padding: 16px;
+  background: var(--lime);
+  color: var(--green-deep);
+  border: none;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.form-submit:hover { background: #b5f03f; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(163, 230, 53, 0.3); }
+.form-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.form-success {
+  display: none;
+  text-align: center;
+  padding: 24px;
+}
+
+.form-success.show { display: block; animation: fadeUp 0.5s forwards; }
+
+.form-success-icon { font-size: 48px; margin-bottom: 16px; }
+
+.form-success h3 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin-bottom: 8px;
+}
+
+.form-success p { font-size: 15px; color: var(--gray); }
+
+/* ─── FOOTER ─── */
+footer {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid rgba(163, 230, 53, 0.1);
+  padding: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: gap;
+  gap: 20px;
+}
+
+.footer-brand {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--gray);
+}
+
+.footer-brand a {
+  color: var(--lime);
+  text-decoration: none;
+}
+
+.footer-links {
+  display: flex;
+  gap: 24px;
+  list-style: none;
+}
+
+.footer-links a {
+  font-size: 13px;
+  color: var(--gray);
+  text-decoration: none;
+  transition: color var(--transition);
+}
+
+.footer-links a:hover { color: var(--off-white); }
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ─── MOBILE ─── */
+@media (max-width: 900px) {
+  nav { padding: 16px 24px; }
+  .nav-links { display: none; }
+
+  .hero { padding: 100px 24px 60px; }
+  .hero-stats { gap: 32px; }
+
+  .section { padding: 72px 24px; }
+
+  .how-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .how-step + .how-step {
+    border-left: none;
+    border-top: 1px solid rgba(163, 230, 53, 0.1);
+  }
+
+  .voice-container {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+
+  .lead-card { padding: 48px 28px; }
+  .form-row { grid-template-columns: 1fr; }
+
+  footer { flex-direction: column; text-align: center; }
+
+  .quiz-card { padding: 32px 24px; }
+}
+
+@media (max-width: 480px) {
+  .hero-ctas { flex-direction: column; align-items: stretch; }
+  .btn-primary, .btn-secondary { justify-content: center; }
+  .hero-stats { flex-direction: row; gap: 24px; }
+  .result-actions { flex-direction: column; }
+}
+
+/* ─── TOAST ─── */
+.toast {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--green-court);
+  border: 1px solid rgba(163, 230, 53, 0.3);
+  color: var(--white);
+  padding: 12px 24px;
+  border-radius: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 999;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- Court lines background -->
+<div class="court-bg">
+  <svg viewBox="0 0 1200 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Outer court -->
+    <rect x="50" y="100" width="1100" height="600" stroke="#a3e635" stroke-width="3"/>
+    <!-- Service line -->
+    <line x1="50" y1="400" x2="1150" y2="400" stroke="#a3e635" stroke-width="2"/>
+    <!-- Centre line -->
+    <line x1="600" y1="100" x2="600" y2="700" stroke="#a3e635" stroke-width="2"/>
+    <!-- Service boxes -->
+    <line x1="50" y1="250" x2="1150" y2="250" stroke="#a3e635" stroke-width="1.5"/>
+    <line x1="50" y1="550" x2="1150" y2="550" stroke="#a3e635" stroke-width="1.5"/>
+    <!-- Net -->
+    <line x1="50" y1="400" x2="1150" y2="400" stroke="#a3e635" stroke-width="4"/>
+  </svg>
+</div>
+
+<!-- ─── NAV ─── -->
+<nav id="mainNav">
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-icon">🎾</div>
+    <span class="nav-logo-text">Padel<span>Ref</span></span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#how-it-works">How It Works</a></li>
+    <li><a href="#ask-a-rule">Ask a Rule</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+    <li><a href="#get-access" class="nav-cta">Get the Rules Guide</a></li>
+  </ul>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div>
+    <div class="hero-badge">
+      <div class="hero-badge-dot"></div>
+      AI-Powered Rules Referee
+    </div>
+    <h1>Know the Rules.<br><span class="line-accent">Win the Point.</span></h1>
+    <p class="hero-sub">Ask PadelRef any padel rule — get an instant, clear answer you can trust on the court. No more arguments. No more guessing.</p>
+    <div class="hero-ctas">
+      <a href="#ask-a-rule" class="btn-primary">
+        🎙️ Ask a Rule Now
+      </a>
+      <a href="#quiz" class="btn-secondary">
+        🧠 Test Your Knowledge
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">500+</div>
+        <div class="stat-label">Players trust us</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">FIP</div>
+        <div class="stat-label">Official rules</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">&lt;2s</div>
+        <div class="stat-label">Response time</div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-scroll-hint">
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ─── HOW IT WORKS ─── -->
+<div id="how-it-works" class="section reveal">
+  <div class="section-label">Simple by Design</div>
+  <h2 class="section-title">Three Steps to<br>Settle Any Dispute</h2>
+  <div class="how-grid">
+    <div class="how-step">
+      <span class="step-num">01</span>
+      <span class="step-icon">🎙️</span>
+      <div class="step-title">Tap the Mic</div>
+      <p class="step-desc">Hit the mic button from anywhere on the court. PadelRef is ready whenever you need it — no app download, no login.</p>
+    </div>
+    <div class="how-step">
+      <span class="step-num">02</span>
+      <span class="step-icon">🗣️</span>
+      <div class="step-title">Ask Your Question</div>
+      <p class="step-desc">Speak naturally. "Can I serve underarm?" or "Is the ball still in play if it hits the glass?" — anything goes.</p>
+    </div>
+    <div class="how-step">
+      <span class="step-num">03</span>
+      <span class="step-icon">✅</span>
+      <div class="step-title">Get the Answer</div>
+      <p class="step-desc">PadelRef gives you a clear, instant voice answer based on the official FIP rulebook. Dispute settled. Game on.</p>
+    </div>
+  </div>
+</div>
+
+<hr class="section-divider">
+
+<!-- ─── VOICE AGENT ─── -->
+<div id="ask-a-rule" class="section voice-section reveal">
+  <div class="voice-container">
+    <div class="voice-info">
+      <div class="section-label">Your On-Court Referee</div>
+      <h2 class="section-title">Ask Any Rule.<br><span style="color:var(--lime)">Instantly.</span></h2>
+      <p class="section-desc">Built on the official FIP padel rules. Trained to give you clear, concise answers — just like a knowledgeable coach at your side.</p>
+      <div class="voice-features">
+        <div class="voice-feature">
+          <div class="feature-icon-box">📋</div>
+          <div class="feature-text">
+            <h4>FIP Rules Certified</h4>
+            <p>Every answer is grounded in the official International Padel Federation rulebook — not guesswork.</p>
+          </div>
+        </div>
+        <div class="voice-feature">
+          <div class="feature-icon-box">🌍</div>
+          <div class="feature-text">
+            <h4>Works in English, PT & ES</h4>
+            <p>Ask in the language you think in. PadelRef understands and responds naturally.</p>
+          </div>
+        </div>
+        <div class="voice-feature">
+          <div class="feature-icon-box">📱</div>
+          <div class="feature-text">
+            <h4>Hands-Free on Mobile</h4>
+            <p>Designed for the court. One tap, speak, done. No typing while wearing gloves.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="voice-widget">
+      <div class="mic-wrapper">
+        <div class="mic-ring"></div>
+        <div class="mic-ring"></div>
+        <div class="mic-ring"></div>
+        <button class="mic-btn" id="micBtn" title="Click to start voice session" aria-label="Start voice session">
+          🎙️
+        </button>
+      </div>
+
+      <div class="sound-wave" id="soundWave">
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+      </div>
+
+      <div class="mic-status" id="micStatus">Tap to ask a rule</div>
+
+      <div class="transcript-box" id="transcriptBox">
+        <span class="placeholder">Your conversation will appear here…</span>
+      </div>
+
+      <div class="suggested-prompts">
+        <button class="prompt-chip" onclick="simulatePrompt(this)">Can I serve underarm?</button>
+        <button class="prompt-chip" onclick="simulatePrompt(this)">Ball hits the post?</button>
+        <button class="prompt-chip" onclick="simulatePrompt(this)">Exit through the gate?</button>
+        <button class="prompt-chip" onclick="simulatePrompt(this)">Golden point rules?</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="section-divider">
+
+<!-- ─── QUIZ ─── -->
+<div id="quiz" class="section quiz-section reveal">
+  <div class="section-label">Test Yourself</div>
+  <h2 class="section-title">Think You Know<br><span style="color:var(--lime)">Padel Rules?</span></h2>
+  <p class="section-desc" style="margin: 0 auto;">10 questions. No timer. Just you vs. the rulebook. See if you're a weekend warrior or a true PadelRef Pro.</p>
+
+  <div class="quiz-wrapper">
+    <div class="quiz-card" id="quizCard">
+      <!-- Progress bar -->
+      <div class="quiz-progress-bar">
+        <div class="quiz-progress-fill" id="quizProgress" style="width:0%"></div>
+      </div>
+
+      <!-- Meta row -->
+      <div class="quiz-meta">
+        <span class="quiz-q-num" id="quizQNum">Question 1 of 10</span>
+        <span class="quiz-score-badge" id="quizScoreBadge">Score: 0</span>
+      </div>
+
+      <!-- Question -->
+      <div class="quiz-question" id="quizQuestion">Loading question…</div>
+
+      <!-- Options -->
+      <div class="quiz-options" id="quizOptions"></div>
+
+      <!-- Feedback -->
+      <div class="quiz-feedback" id="quizFeedback"></div>
+
+      <!-- Next button -->
+      <button class="quiz-next-btn" id="quizNextBtn" onclick="nextQuestion()">Next Question →</button>
+    </div>
+
+    <!-- Result (hidden initially) -->
+    <div class="quiz-card quiz-result" id="quizResult">
+      <div class="result-score-ring">
+        <svg viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="54"/>
+          <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="54"/>
+        </svg>
+        <div class="result-score-text">
+          <div class="result-score-num" id="finalScore">0</div>
+          <div class="result-score-total">/ 10</div>
+        </div>
+      </div>
+      <div class="result-title" id="resultTitle">Game Over!</div>
+      <div class="result-subtitle" id="resultSubtitle">Here's how you did…</div>
+      <div class="result-badge" id="resultBadge">🏅 Club Player</div>
+      <div class="result-actions">
+        <button class="btn-share" onclick="shareResult()">
+          <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          Share on WhatsApp
+        </button>
+        <button class="btn-retry" onclick="restartQuiz()">↺ Play Again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<hr class="section-divider">
+
+<!-- ─── LEAD CAPTURE ─── -->
+<div id="get-access" class="section lead-section reveal">
+  <div class="lead-card">
+    <div class="section-label">Free Resource</div>
+    <h2 class="section-title">Get the Full<br>Rules Guide</h2>
+    <p class="section-desc">The official padel rules — simplified and formatted as a quick-reference cheat sheet. Free, instant, yours.</p>
+
+    <div class="lead-form" id="leadForm">
+      <div class="form-row">
+        <input type="text" class="form-input" id="firstName" placeholder="First name" autocomplete="given-name">
+        <input type="text" class="form-input" id="clubCity" placeholder="Club / City" autocomplete="address-level2">
+      </div>
+      <input type="email" class="form-input" id="emailInput" placeholder="Your email address *" autocomplete="email" required>
+      <div class="form-consent">
+        <input type="checkbox" id="consentCheck">
+        <label for="consentCheck">I agree to receive the rules guide and occasional padel tips from PadelRef. <a href="#">Privacy Policy</a>. Unsubscribe anytime.</label>
+      </div>
+      <button class="form-submit" id="formSubmitBtn" onclick="submitLead()">
+        Send Me the Rules Guide 🎾
+      </button>
+    </div>
+
+    <div class="form-success" id="formSuccess">
+      <div class="form-success-icon">🎉</div>
+      <h3>You're in!</h3>
+      <p>Check your inbox — the rules guide is on its way. See you on the court.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="footer-brand">
+    PadelRef — Built by <a href="https://lisbonaiprograms.com" target="_blank" rel="noopener">Lisbona AI Programs</a> · Lisbon, Portugal 🇵🇹
+  </div>
+  <ul class="footer-links">
+    <li><a href="#">Privacy Policy</a></li>
+    <li><a href="#">Terms of Use</a></li>
+    <li><a href="mailto:hello@padelref.com">Contact</a></li>
+  </ul>
+</footer>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<!-- ─── JAVASCRIPT ─── -->
+<script>
+/* ─── NAV SCROLL ─── */
+const nav = document.getElementById('mainNav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 40);
+}, { passive: true });
+
+/* ─── REVEAL ON SCROLL ─── */
+const revealEls = document.querySelectorAll('.reveal');
+const featureEls = document.querySelectorAll('.voice-feature');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(el => {
+    if (el.isIntersecting) {
+      el.target.classList.add('visible');
+      observer.unobserve(el.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+revealEls.forEach(el => observer.observe(el));
+
+const featureObserver = new IntersectionObserver((entries) => {
+  entries.forEach((el, i) => {
+    if (el.isIntersecting) {
+      setTimeout(() => el.target.classList.add('visible'), i * 140);
+      featureObserver.unobserve(el.target);
+    }
+  });
+}, { threshold: 0.2 });
+
+featureEls.forEach(el => featureObserver.observe(el));
+
+/* ─── TOAST ─── */
+function showToast(msg, duration = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+/* ─── VOICE AGENT SIMULATION ─── */
+// Replace the simulate functions below with your actual ElevenLabs integration:
+// import { useConversation } from '@elevenlabs/react';
+// Agent ID: agent_3301knbf4nmce19tztrdb5x42t7b
+
+const micBtn = document.getElementById('micBtn');
+const micStatus = document.getElementById('micStatus');
+const transcriptBox = document.getElementById('transcriptBox');
+const soundWave = document.getElementById('soundWave');
+
+let sessionActive = false;
+let typingTimer = null;
+
+const RULES_QA = {
+  "can i serve underarm":
+    "Yes — under FIP rules, the serve must be hit below waist height, which naturally means underarm or sidearm. Overarm serves are not permitted in padel.",
+  "ball hits the post":
+    "If the ball hits the net post and lands in the correct service box, the point is replayed as a let. During open play, the post is considered part of the net structure — if it deflects into the opponent's court, the ball remains in play.",
+  "exit through the gate":
+    "Yes — a player may exit the court through the back or side gates to play a ball that has left the enclosure. This is completely legal. However, the ball must have exited through an opening, not over or through the fencing.",
+  "golden point rules":
+    "Golden point — also called sudden death — is played when the score reaches deuce. The receiving pair chooses which side the server plays the golden point to. One point decides the game. This is used in most professional and club formats to speed up play.",
+  "default": "That's a great question. Based on the official FIP padel rules, I want to make sure I give you an accurate answer. Could you rephrase or be more specific about the situation? For example — serving, ball in play, or scoring?"
+};
+
+function getRulesAnswer(question) {
+  const q = question.toLowerCase();
+  for (const [key, answer] of Object.entries(RULES_QA)) {
+    if (key !== 'default' && q.includes(key.split(' ').slice(0, 3).join(' '))) {
+      return answer;
+    }
+  }
+  return RULES_QA.default;
+}
+
+function typeText(el, text, speed = 28) {
+  el.innerHTML = '';
+  clearTimeout(typingTimer);
+  let i = 0;
+  function tick() {
+    if (i < text.length) {
+      el.textContent += text[i++];
+      typingTimer = setTimeout(tick, speed);
+    }
+  }
+  tick();
+}
+
+function setMicState(state) {
+  micBtn.className = 'mic-btn' + (state !== 'idle' ? ' ' + state : '');
+  soundWave.className = 'sound-wave' + (state === 'speaking' || state === 'listening' ? ' active' : '');
+  micStatus.className = 'mic-status' + (state !== 'idle' ? ' active' : '');
+
+  const labels = { idle: 'Tap to ask a rule', listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking…' };
+  micStatus.textContent = labels[state] || 'Tap to ask a rule';
+}
+
+function simulateSession(question) {
+  sessionActive = true;
+  transcriptBox.innerHTML = `<strong style="color:var(--lime)">You:</strong> ${question}`;
+  setMicState('thinking');
+
+  setTimeout(() => {
+    const answer = getRulesAnswer(question);
+    setMicState('speaking');
+    const responseEl = document.createElement('div');
+    responseEl.style.marginTop = '12px';
+    responseEl.innerHTML = `<strong style="color:var(--off-white)">PadelRef:</strong> `;
+    transcriptBox.appendChild(responseEl);
+    typeText(responseEl, `PadelRef: ${answer}`, 22);
+
+    const totalTime = answer.length * 22 + 800;
+    setTimeout(() => {
+      setMicState('idle');
+      sessionActive = false;
+    }, totalTime);
+  }, 1400);
+}
+
+micBtn.addEventListener('click', () => {
+  if (sessionActive) return;
+
+  if (!navigator.mediaDevices) {
+    // No mic API — use demo mode
+    simulateSession("Can I serve underarm in padel?");
+    return;
+  }
+
+  navigator.mediaDevices.getUserMedia({ audio: true })
+    .then(stream => {
+      stream.getTracks().forEach(t => t.stop()); // release immediately
+      setMicState('listening');
+      transcriptBox.innerHTML = '<span class="placeholder">Listening… speak your question now</span>';
+
+      // Demo: after 3s simulate a question (replace with real ElevenLabs SDK call)
+      setTimeout(() => {
+        simulateSession("Can I serve underarm in padel?");
+      }, 3000);
+    })
+    .catch(() => {
+      showToast('🎙️ Mic access needed — using demo mode');
+      simulateSession("Can I serve underarm in padel?");
+    });
+});
+
+function simulatePrompt(el) {
+  if (sessionActive) return;
+  const question = el.textContent;
+  simulateSession(question);
+  document.getElementById('ask-a-rule').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* ─── QUIZ GAME ─── */
+const QUESTIONS = [
+  {
+    q: "In padel, how must the ball be struck during a serve?",
+    opts: ["Overarm, above head height", "Below waist height (underarm)", "At any height", "Only backhand"],
+    correct: 1,
+    feedback: "FIP rules require the serve to be struck below the waist. Overarm serves are not permitted in padel — this distinguishes it from tennis."
+  },
+  {
+    q: "The ball bounces on your side and then hits the back glass. What happens?",
+    opts: ["Point to your opponents — ball is out", "You may play it off the glass", "Let — replay the point", "Point to you automatically"],
+    correct: 1,
+    feedback: "The back glass (and side glass) are legal playing surfaces in padel. A ball that bounces on your side and rebounds off the glass is still in play — you can play it."
+  },
+  {
+    q: "Which area must the ball land in during a serve?",
+    opts: ["Anywhere in the opponent's half", "The diagonally opposite service box", "Anywhere past the net", "The service box on the same side"],
+    correct: 1,
+    feedback: "Just like tennis, the padel serve must land in the diagonally opposite service box. The ball must also bounce before reaching the back glass."
+  },
+  {
+    q: "How many sets are played in a standard padel match?",
+    opts: ["First to 2 sets", "Best of 3 sets", "Best of 5 sets", "1 set only"],
+    correct: 1,
+    feedback: "Standard padel matches are best of 3 sets. Each set is won by the first pair to reach 6 games with a 2-game lead, or via tiebreak at 6-6."
+  },
+  {
+    q: "Can a player exit the court through a gate to play a ball?",
+    opts: ["No — you must stay inside", "Yes — if the ball exits through an opening", "Only if the opponent agrees", "Only in professional matches"],
+    correct: 1,
+    feedback: "Yes! A player may legally exit the court through a gate or opening to retrieve a ball. The ball itself must have exited through an opening (not over the fence)."
+  },
+  {
+    q: "What is a 'golden point' in padel?",
+    opts: ["A serve that isn't returned", "A sudden-death point played at deuce", "A point won at the net", "The first point of a tiebreak"],
+    correct: 1,
+    feedback: "At deuce, rather than playing traditional advantage scoring, most formats use 'golden point' — one sudden-death point that decides the game. The receiving pair chooses which side the serve goes to."
+  },
+  {
+    q: "Both partners simultaneously hit the ball on the same shot. What is the ruling?",
+    opts: ["The point is replayed as a let", "The point stands — it counts", "The shot is illegal — opponents win the point", "The server decides"],
+    correct: 2,
+    feedback: "Under FIP rules, only one player may contact the ball per shot. If both partners hit the ball simultaneously, the opponents win the point."
+  },
+  {
+    q: "The ball strikes the net post and lands in the correct service box. What happens?",
+    opts: ["Point to the server — ace", "Let — replay the serve", "The serve is void (fault)", "Point to the receiver"],
+    correct: 1,
+    feedback: "If the ball hits the net post during a serve and lands in the correct service box, it is a let and the serve is replayed. The net post is considered part of the net structure."
+  },
+  {
+    q: "At 6-6 in a set, what typically happens in club play?",
+    opts: ["The set is shared (draw)", "A 7-point tiebreak is played", "A super tiebreak (10 points) is played", "A new set starts from 0-0"],
+    correct: 1,
+    feedback: "At 6-6 in a set, a 7-point tiebreak is played (first to 7 with a 2-point lead). In a deciding third set, many formats use a super tiebreak (first to 10) instead."
+  },
+  {
+    q: "Where must the server's feet be positioned when serving?",
+    opts: ["Anywhere behind the service line", "Behind the service line, between the centre and side wall", "Only at the centre mark", "Anywhere in their half"],
+    correct: 1,
+    feedback: "The server must stand behind the service line, between the centre line and the side wall. Both feet must remain behind the service line until the ball is struck."
+  }
+];
+
+// Shuffle for variety
+function shuffleArray(arr) {
+  return arr
+    .map(v => ({ v, sort: Math.random() }))
+    .sort((a, b) => a.sort - b.sort)
+    .map(({ v }) => v);
+}
+
+let quizQuestions = [];
+let currentQ = 0;
+let score = 0;
+let answered = false;
+
+function initQuiz() {
+  quizQuestions = shuffleArray([...QUESTIONS]);
+  currentQ = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('quizResult').classList.remove('show');
+  document.getElementById('quizCard').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = quizQuestions[currentQ];
+  const pct = (currentQ / QUESTIONS.length) * 100;
+
+  document.getElementById('quizProgress').style.width = pct + '%';
+  document.getElementById('quizQNum').textContent = `Question ${currentQ + 1} of ${QUESTIONS.length}`;
+  document.getElementById('quizScoreBadge').textContent = `Score: ${score}`;
+  document.getElementById('quizQuestion').textContent = q.q;
+  document.getElementById('quizFeedback').textContent = '';
+  document.getElementById('quizFeedback').classList.remove('show');
+  document.getElementById('quizNextBtn').classList.remove('show');
+  answered = false;
+
+  const optsContainer = document.getElementById('quizOptions');
+  optsContainer.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${opt}`;
+    btn.addEventListener('click', () => selectAnswer(i, btn));
+    optsContainer.appendChild(btn);
+  });
+}
+
+function selectAnswer(index, clickedBtn) {
+  if (answered) return;
+  answered = true;
+
+  const q = quizQuestions[currentQ];
+  const allBtns = document.querySelectorAll('.quiz-option');
+
+  allBtns.forEach(b => b.disabled = true);
+
+  if (index === q.correct) {
+    clickedBtn.classList.add('correct');
+    score++;
+    document.getElementById('quizScoreBadge').textContent = `Score: ${score}`;
+  } else {
+    clickedBtn.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+  }
+
+  const feedback = document.getElementById('quizFeedback');
+  feedback.textContent = `📖 ${q.feedback}`;
+  feedback.classList.add('show');
+
+  document.getElementById('quizNextBtn').textContent =
+    currentQ < QUESTIONS.length - 1 ? 'Next Question →' : 'See My Results 🏆';
+  document.getElementById('quizNextBtn').classList.add('show');
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showResult();
+  } else {
+    renderQuestion();
+    // Smooth scroll to question on mobile
+    document.getElementById('quizCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function showResult() {
+  document.getElementById('quizCard').style.display = 'none';
+  const resultEl = document.getElementById('quizResult');
+  resultEl.classList.add('show');
+
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('quizProgress').style.width = '100%';
+
+  // Animate ring
+  const circumference = 339.29;
+  const offset = circumference - (score / 10) * circumference;
+  setTimeout(() => {
+    document.getElementById('ringFill').style.strokeDashoffset = offset;
+  }, 200);
+
+  // Badge and message
+  let title, subtitle, badge;
+  if (score === 10) {
+    title = "Perfect Score!";
+    subtitle = "You know padel rules better than most referees.";
+    badge = "🏆 PadelRef Pro";
+  } else if (score >= 7) {
+    title = "Solid Game!";
+    subtitle = "You've got a strong handle on the rulebook.";
+    badge = "⭐ Club Player";
+  } else if (score >= 4) {
+    title = "Not Bad!";
+    subtitle = "A few blind spots — but you're getting there.";
+    badge = "🎾 Improving";
+  } else {
+    title = "Keep Practising!";
+    subtitle = "The rules can trip anyone up. Study the guide below.";
+    badge = "📚 Beginner";
+  }
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultSubtitle').textContent = subtitle;
+  document.getElementById('resultBadge').textContent = badge;
+}
+
+function restartQuiz() {
+  initQuiz();
+  document.getElementById('quiz').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function shareResult() {
+  const text = `I scored ${score}/10 on the PadelRef padel rules quiz! ${score >= 7 ? '🏆' : '🎾'} Test your knowledge at padelref.com`;
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  window.open(url, '_blank', 'noopener');
+}
+
+// Init quiz on load
+initQuiz();
+
+/* ─── LEAD FORM ─── */
+function validateEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function submitLead() {
+  const email = document.getElementById('emailInput').value.trim();
+  const consent = document.getElementById('consentCheck').checked;
+
+  if (!email || !validateEmail(email)) {
+    showToast('⚠️ Please enter a valid email address');
+    document.getElementById('emailInput').focus();
+    return;
+  }
+
+  if (!consent) {
+    showToast('⚠️ Please check the consent box to continue');
+    return;
+  }
+
+  const btn = document.getElementById('formSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  // ─── Replace this with your actual API call ───
+  // fetch('/api/leads', {
+  //   method: 'POST',
+  //   headers: { 'Content-Type': 'application/json' },
+  //   body: JSON.stringify({
+  //     email,
+  //     firstName: document.getElementById('firstName').value,
+  //     clubCity: document.getElementById('clubCity').value,
+  //     source: 'landing_page'
+  //   })
+  // })
+
+  // Simulated success after 1.2s
+  setTimeout(() => {
+    document.getElementById('leadForm').style.display = 'none';
+    document.getElementById('formSuccess').classList.add('show');
+    showToast('🎾 Rules guide is on its way!');
+
+    // Track conversion (replace with your analytics)
+    if (window.posthog) window.posthog.capture('lead_captured', { source: 'main_form' });
+  }, 1200);
+}
+
+// Allow Enter key on email field
+document.getElementById('emailInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitLead();
+});
+</script>
+
+</body>
+</html>
